@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ผจญภัยคณิตศาสตร์: การบวกเศษส่วน</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #87CEEB;
+            font-family: 'Mali', 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1200px;
+            max-height: 800px;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* UI Overlays */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+
+        .hud {
+            position: absolute;
+            top: 15px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid #FFF;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            pointer-events: auto;
+        }
+
+        #hud-left { left: 15px; border-color: #FF5252; color: #D32F2F; }
+        #hud-right { right: 15px; border-color: #FFC107; color: #F57F17; }
+
+        /* Modals */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background: #FFF;
+            padding: 30px;
+            border-radius: 30px;
+            border: 8px solid #4CAF50;
+            text-align: center;
+            max-width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        h1, h2 { margin-top: 0; color: #2E7D32; font-size: 32px; }
+        p { font-size: 24px; color: #424242; line-height: 1.5; }
+
+        .btn {
+            background: #FF9800;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 24px;
+            font-family: inherit;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #F57C00;
+            transition: all 0.1s;
+            margin-top: 20px;
+        }
+        .btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #F57C00;
+        }
+
+        /* Quiz Specific */
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .quiz-btn {
+            background: #2196F3;
+            box-shadow: 0 6px 0 #1976D2;
+        }
+        .quiz-btn:active { box-shadow: 0 0 0 #1976D2; }
+
+        .fraction {
+            display: inline-block;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 1.2em;
+            margin: 0 5px;
+        }
+        .fraction span { display: block; padding: 2px 5px; }
+        .fraction .numerator { border-bottom: 3px solid #333; }
+
+        .feedback {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 20px;
+            display: none;
+        }
+
+        /* Dialog specific */
+        #dialog-text { font-size: 28px; }
+        
+        /* Mobile Controls */
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            pointer-events: none;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 50;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 15px;
+            pointer-events: auto;
+            align-items: flex-end;
+        }
+
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 4px solid rgba(0,0,0,0.2);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            color: #333;
+            font-weight: bold;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+            transition: opacity 0.1s;
+        }
+        .control-btn:active, .control-btn.active {
+            background: rgba(200, 200, 200, 0.9);
+            transform: translateY(5px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.2);
+        }
+        
+        .action-btn { width: 90px; height: 90px; border-radius: 20px; background: rgba(76, 175, 80, 0.7); color: white;}
+        .action-btn:active, .action-btn.active { background: rgba(56, 142, 60, 0.9); }
+
+        @media (min-width: 1024px) {
+            #mobile-controls { opacity: 0.5; }
+        }
+
+        /* ปรับขนาด UI สำหรับหน้าจอที่เตี้ย (เช่น มือถือแนวนอน) เพื่อไม่ให้หน้าต่างล้นขอบ */
+        @media (max-height: 650px) {
+            .modal-box { padding: 15px; border-radius: 20px; border-width: 4px; }
+            h1 { font-size: 24px; margin-bottom: 5px; }
+            h2 { font-size: 22px; margin-bottom: 5px; }
+            p, #dialog-text { font-size: 18px; margin: 5px 0; }
+            .btn { padding: 10px 20px; font-size: 20px; margin-top: 10px; }
+            #quiz-question { font-size: 24px !important; margin: 10px 0 !important; }
+            .quiz-options { margin-top: 10px; gap: 10px; }
+            .feedback { font-size: 18px; margin-top: 10px; }
+            #mobile-controls { height: 100px; bottom: 10px; }
+            .control-btn { width: 60px; height: 60px; font-size: 30px; }
+            .action-btn { width: 70px; height: 70px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+    <div id="ui-layer">
+        <div id="hud-left" class="hud">❤️ พลัง: <span id="hp-val">5</span></div>
+        <div id="hud-right" class="hud">⭐ คะแนน: <span id="score-val">0</span></div>
+
+        <div id="mobile-controls">
+            <div class="control-group">
+                <div class="control-btn" id="btn-left">◀</div>
+                <div class="control-btn" id="btn-right">▶</div>
+            </div>
+            <div class="control-group">
+                <div class="control-btn action-btn" id="btn-action">💬</div>
+                <div class="control-btn action-btn" id="btn-jump">▲</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="modal-overlay" style="display: flex;">
+        <div class="modal-box">
+            <h1>ผจญภัยคณิตศาสตร์!<br>ตอน: การบวกเศษส่วน</h1>
+            <p>กระโดดทับสไลม์ เก็บดาว และเก็บแอปเปิ้ลเพื่อทำแบบทดสอบ<br>บังคับด้วยปุ่มลูกศร (หรือ A/D), Spacebar กระโดด, Enter คุย</p>
+            <button class="btn" id="start-btn">เริ่มเล่นเกม!</button>
+        </div>
+    </div>
+
+    <!-- Dialog Screen -->
+    <div id="dialog-screen" class="modal-overlay">
+        <div class="modal-box" style="border-color: #9C27B0;">
+            <h2>👩‍🏫 คุณครู</h2>
+            <p id="dialog-text">สวัสดีจ้ะ! ยินดีต้อนรับ...</p>
+            <button class="btn" id="dialog-next-btn">ตกลง (Enter)</button>
+        </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="modal-overlay">
+        <div class="modal-box" style="border-color: #F44336; width: 600px;">
+            <h2>🍎 แบบทดสอบคณิตศาสตร์</h2>
+            <div id="quiz-question" style="font-size: 36px; margin: 20px 0;"></div>
+            <div class="quiz-options" id="quiz-options">
+                <!-- Buttons injected via JS -->
+            </div>
+            <div id="quiz-feedback" class="feedback"></div>
+            <button class="btn" id="quiz-next-btn" style="display: none;">กลับสู่เกม</button>
+        </div>
+    </div>
+
+    <!-- Game Over / Win Screen -->
+    <div id="end-screen" class="modal-overlay">
+        <div class="modal-box" id="end-box">
+            <h1 id="end-title">จบเกม</h1>
+            <p id="end-desc">คุณทำคะแนนได้...</p>
+            <button class="btn" onclick="location.reload()">เล่นอีกครั้ง</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ---------------------------------------------------------
+ * GAME CONSTANTS & VARIABLES
+ * ---------------------------------------------------------
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 1200;
+canvas.height = 800;
+
+const TILE_SIZE = 64;
+const GRAVITY = 0.5;
+const JUMP_FORCE = -15;
+const PLAYER_SPEED = 6;
+const MAP_WIDTH = 150;
+const MAP_HEIGHT = 13;
+
+let gameState = 'start';
+let score = 0;
+let cameraX = 0;
+let animationFrameId;
+let audioCtx = null;
+
+const keys = { left: false, right: false, jump: false, action: false, actionPressed: false };
+
+/**
+ * ---------------------------------------------------------
+ * ASSET GENERATOR (Procedural Pixel Art)
+ * ---------------------------------------------------------
+ */
+const PALETTE = {
+    '.': null,
+    '0': '#000000',
+    '1': '#333333',
+    '2': '#4CAF50',
+    '3': '#8BC34A',
+    '4': '#795548',
+    '5': '#FFEB3B',
+    '6': '#FF9800',
+    '7': '#F44336',
+    '8': '#2196F3',
+    '9': '#FFC107',
+    'A': '#FFFFFF',
+    'B': '#9C27B0',
+    'C': '#5D4037',
+};
+
+function createSprite(pattern) {
+    const size = pattern.length;
+    const scale = TILE_SIZE / size;
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = TILE_SIZE;
+    offCanvas.height = TILE_SIZE;
+    const offCtx = offCanvas.getContext('2d');
+
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const char = pattern[y][x];
+            if (char !== '.') {
+                offCtx.fillStyle = PALETTE[char];
+                offCtx.fillRect(x * scale, y * scale, scale + 0.5, scale + 0.5);
+            }
+        }
+    }
+    return offCanvas;
+}
+
+const PATTERNS = {
+    player_idle: [
+        "......8888......",
+        ".....888888.....",
+        ".....999999.....",
+        "....99099099....",
+        ".....999999.....",
+        ".....777777.....",
+        "....77777777....",
+        "....88....88....",
+        "....88....88....",
+        "....44....44....",
+        "....44....44....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+    ].map(r => r.slice(0, 16)),
+    slime: [
+        "................",
+        "................",
+        "................",
+        "................",
+        "......3333......",
+        "....33333333....",
+        "...3333333333...",
+        "...3A033330A3...",
+        "..33AA3333AA33..",
+        "..333333333333..",
+        "..333333333333..",
+        "..222222222222..",
+        "................",
+        "................",
+        "................",
+        "................"
+    ],
+    star: [
+        ".......55.......",
+        ".......55.......",
+        "......5555......",
+        "5555555555555555",
+        ".55555555555555.",
+        "...5555555555...",
+        "....55555555....",
+        "....555..555....",
+        "...555....555...",
+        "..555......555..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+    ],
+    apple: [
+        "........22......",
+        ".......22.......",
+        ".......44.......",
+        ".....777777.....",
+        "...7777777777...",
+        "..77A777777777..",
+        "..7AA777777777..",
+        "..777777777777..",
+        "..777777777777..",
+        "...7777777777...",
+        ".....777777.....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+    ],
+    grass: [
+        "2232232232232232",
+        "4242424242424242",
+        "4444444444444444",
+        "4C44C444C44C44C4",
+        "4444444444444444",
+        "44C444C444C44444",
+        "4444444444444444",
+        "4444444444444444",
+        "4C4444C44444C444",
+        "4444444444444444",
+        "444C44444C4444C4",
+        "4444444444444444",
+        "4444444444444444",
+        "C444C4444C4444C4",
+        "4444444444444444",
+        "4444444444444444"
+    ],
+    dirt: [
+        "4444444444444444",
+        "4C44C444C44C44C4",
+        "4444444444444444",
+        "44C444C444C44444",
+        "4444444444444444",
+        "4444444444444444",
+        "4C4444C44444C444",
+        "4444444444444444",
+        "444C44444C4444C4",
+        "4444444444444444",
+        "4444444444444444",
+        "C444C4444C4444C4",
+        "4444444444444444",
+        "4444C44444C4444C",
+        "4444444444444444",
+        "4444444444444444"
+    ],
+    teacher: [
+        "......BBBB......",
+        ".....BBBBBB.....",
+        ".....999999.....",
+        "....99199199....",
+        ".....999999.....",
+        ".....AAAAAA.....",
+        "....BBBBBBBB....",
+        "....BBAAAABB....",
+        "....BBBBBBBB....",
+        "....BBBBBBBB....",
+        "....11....11....",
+        "....11....11....",
+        "................",
+        "................",
+        "................",
+        "................"
+    ]
+};
+
+const Sprites = {
+    player: createSprite(PATTERNS.player_idle),
+    slime: createSprite(PATTERNS.slime),
+    star: createSprite(PATTERNS.star),
+    apple: createSprite(PATTERNS.apple),
+    grass: createSprite(PATTERNS.grass),
+    dirt: createSprite(PATTERNS.dirt),
+    teacher: createSprite(PATTERNS.teacher)
+};
+
+/**
+ * ---------------------------------------------------------
+ * AUDIO ENGINE
+ * ---------------------------------------------------------
+ */
+function initAudio() {
+    if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+    }
+}
+
+function playSound(type) {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    
+    const now = audioCtx.currentTime;
+    
+    if (type === 'jump') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+        gainNode.gain.setValueAtTime(0.3, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+    } else if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1318.51, now + 0.1);
+        gainNode.gain.setValueAtTime(0.3, now);
+        gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+    } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
+        gainNode.gain.setValueAtTime(0.5, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+    } else if (type === 'kill') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+        gainNode.gain.setValueAtTime(0.3, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+    } else if (type === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        osc.frequency.setValueAtTime(783.99, now + 0.2);
+        gainNode.gain.setValueAtTime(0.3, now);
+        gainNode.gain.linearRampToValueAtTime(0, now + 0.6);
+        osc.start(now);
+        osc.stop(now + 0.6);
+    } else if (type === 'wrong') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.4);
+        gainNode.gain.setValueAtTime(0.5, now);
+        gainNode.gain.linearRampToValueAtTime(0, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+    }
+}
+
+/**
+ * ---------------------------------------------------------
+ * GAME DATA & MAP GENERATION
+ * ---------------------------------------------------------
+ */
+let map = [];
+let entities = [];
+let clouds = [];
+
+class Entity {
+    constructor(x, y, width, height, type) {
+        this.x = x; this.y = y;
+        this.width = width; this.height = height;
+        this.type = type;
+        this.vx = (type === 'slime') ? (Math.random() > 0.5 ? 1 : -1) * 1.5 : 0;
+        this.vy = 0;
+        this.active = true;
+        this.startY = y;
+        this.dialog = null;
+    }
+}
+
+function generateMap() {
+    map = [];
+    entities = [];
+    clouds = [];
+    
+    for (let i = 0; i < 30; i++) {
+        clouds.push({
+            x: Math.random() * MAP_WIDTH * TILE_SIZE,
+            y: Math.random() * (canvas.height / 2),
+            speed: 0.2 + Math.random() * 0.5,
+            size: 40 + Math.random() * 60
+        });
+    }
+
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+        map[y] = [];
+        for (let x = 0; x < MAP_WIDTH; x++) {
+            if (y >= MAP_HEIGHT - 2) {
+                map[y][x] = (y === MAP_HEIGHT - 2) ? 1 : 2;
+            } else {
+                map[y][x] = 0;
+            }
+        }
+    }
+
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+        map[y][0] = 2;
+        map[y][MAP_WIDTH - 1] = 2;
+    }
+
+    let curX = 10;
+    while (curX < MAP_WIDTH - 15) {
+        let pWidth = 3 + Math.floor(Math.random() * 4);
+        let pHeight = 5 + Math.floor(Math.random() * 4);
+        
+        for (let i = 0; i < pWidth; i++) {
+            if (curX + i < MAP_WIDTH - 1) {
+                map[pHeight][curX + i] = 1;
+                map[pHeight+1][curX + i] = 2;
+                
+                if (Math.random() < 0.5) {
+                    entities.push(new Entity((curX + i) * TILE_SIZE, (pHeight - 1.5) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'star'));
+                }
+            }
+        }
+
+        if (Math.random() < 0.4) {
+            entities.push(new Entity((curX + Math.floor(pWidth/2)) * TILE_SIZE, (pHeight - 2) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'apple'));
+        }
+
+        if (Math.random() < 0.6) {
+            let sX = curX + pWidth + 2;
+            if (sX < MAP_WIDTH - 2) {
+                entities.push(new Entity(sX * TILE_SIZE, (MAP_HEIGHT - 3) * TILE_SIZE + 16, TILE_SIZE, TILE_SIZE, 'slime'));
+            }
+        }
+        
+        curX += pWidth + 3 + Math.floor(Math.random() * 3);
+    }
+
+    for(let i=0; i<20; i++){
+        let x = 10 + Math.floor(Math.random() * (MAP_WIDTH - 20));
+        entities.push(new Entity(x * TILE_SIZE, (MAP_HEIGHT - 3) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'star'));
+    }
+
+    let appleCount = entities.filter(e => e.type === 'apple').length;
+    while (appleCount < 10) {
+        let x = 15 + Math.floor(Math.random() * (MAP_WIDTH - 30));
+        entities.push(new Entity(x * TILE_SIZE, (MAP_HEIGHT - 3) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'apple'));
+        appleCount++;
+    }
+
+    let t1 = new Entity(3 * TILE_SIZE, (MAP_HEIGHT - 3) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'teacher');
+    t1.dialog = "สวัสดีจ้ะ! ยินดีต้อนรับสู่การผจญภัยคณิตศาสตร์นะ! เก็บแอปเปิ้ลเพื่อตอบคำถามเรื่องการบวกเศษส่วน และเก็บดาวเพื่อสะสมคะแนน กระโดดเหยียบสไลม์เพื่อกำจัดพวกมัน เดินไปทางขวาได้เลยจ้ะ!";
+    entities.push(t1);
+
+    let t2 = new Entity((MAP_WIDTH - 4) * TILE_SIZE, (MAP_HEIGHT - 3) * TILE_SIZE, TILE_SIZE, TILE_SIZE, 'teacher');
+    t2.dialog = "เก่งมากเลย! เธอผ่านการทดสอบทั้งหมดแล้ว! เธอคืออัจฉริยะคณิตศาสตร์ตัวจริง! (จบเกม)";
+    t2.isEnd = true;
+    entities.push(t2);
+}
+
+/**
+ * ---------------------------------------------------------
+ * QUIZ SYSTEM
+ * ---------------------------------------------------------
+ */
+const quizQuestions = [
+    { n1: 1, n2: 2, d: 5, ans: 3 },
+    { n1: 2, n2: 3, d: 7, ans: 5 },
+    { n1: 4, n2: 1, d: 9, ans: 5 },
+    { n1: 3, n2: 4, d: 8, ans: 7 },
+    { n1: 1, n2: 4, d: 6, ans: 5 },
+    { n1: 2, n2: 5, d: 10, ans: 7 },
+    { n1: 3, n2: 6, d: 11, ans: 9 },
+    { n1: 1, n2: 2, d: 4, ans: 3 },
+    { n1: 5, n2: 2, d: 12, ans: 7 },
+    { n1: 4, n2: 7, d: 15, ans: 11 }
+];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function formatFraction(numerator, denominator) {
+    return `<div class="fraction"><span class="numerator">${numerator}</span><span>${denominator}</span></div>`;
+}
+
+function triggerQuiz() {
+    clearInputs();
+    gameState = 'quiz';
+    
+    const qIndex = Math.floor(Math.random() * quizQuestions.length);
+    const q = quizQuestions[qIndex];
+    
+    const questionHtml = `จงหาผลบวกของ<br> ${formatFraction(q.n1, q.d)} + ${formatFraction(q.n2, q.d)} = ?`;
+    document.getElementById('quiz-question').innerHTML = questionHtml;
+
+    let options = [q.ans, q.ans - 1, q.ans + 1, q.ans + 2].map(n => Math.max(1, n));
+    options = [...new Set(options)];
+    while(options.length < 4) {
+        let r = Math.floor(Math.random() * 10) + 1;
+        if(!options.includes(r)) options.push(r);
+    }
+    shuffle(options);
+
+    const optionsContainer = document.getElementById('quiz-options');
+    optionsContainer.innerHTML = '';
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'btn quiz-btn';
+        btn.innerHTML = formatFraction(opt, q.d);
+        btn.onclick = () => checkAnswer(opt, q.ans, q.d);
+        optionsContainer.appendChild(btn);
+    });
+
+    document.getElementById('quiz-feedback').style.display = 'none';
+    document.getElementById('quiz-next-btn').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'flex';
+}
+
+function checkAnswer(selected, correct, denominator) {
+    document.querySelectorAll('.quiz-btn').forEach(b => b.disabled = true);
+    
+    const fb = document.getElementById('quiz-feedback');
+    fb.style.display = 'block';
+
+    if (selected === correct) {
+        playSound('correct');
+        score += 50;
+        document.getElementById('score-val').innerText = score;
+        fb.style.color = '#4CAF50';
+        fb.innerHTML = `✅ ถูกต้อง! การบวกเศษส่วนที่มีตัวส่วนเท่ากัน ให้นำตัวเศษมาบวกกันได้เลย<br>คำตอบคือ ${formatFraction(correct, denominator)}`;
+    } else {
+        playSound('wrong');
+        player.hp -= 1;
+        updateHp();
+        fb.style.color = '#F44336';
+        fb.innerHTML = `❌ ผิดจ้า! ต้องนำเฉพาะตัวเศษด้านบนมาบวกกัน ส่วนตัวส่วนด้านล่างคงเดิม<br>คำตอบที่ถูกคือ ${formatFraction(correct, denominator)}`;
+    }
+
+    document.getElementById('quiz-next-btn').style.display = 'inline-block';
+}
+
+document.getElementById('quiz-next-btn').onclick = () => {
+    document.getElementById('quiz-screen').style.display = 'none';
+    
+    if (player.hp <= 0) {
+        gameOver(false);
+    } else {
+        gameState = 'play';
+        clearInputs();
+    }
+};
+
+/**
+ * ---------------------------------------------------------
+ * PLAYER & PHYSICS
+ * ---------------------------------------------------------
+ */
+const player = {
+    x: 2 * TILE_SIZE,
+    y: 5 * TILE_SIZE,
+    width: TILE_SIZE * 0.8,
+    height: TILE_SIZE * 0.9,
+    vx: 0,
+    vy: 0,
+    hp: 5,
+    onGround: false,
+    invincibleTimer: 0
+};
+
+function updateHp() {
+    document.getElementById('hp-val').innerText = player.hp;
+}
+
+// อัปเดตแก้ไขระบบการชนให้เดินได้ปกติ
+function checkMapCollision(x, y, w, h) {
+    const left = Math.floor(x / TILE_SIZE);
+    const right = Math.floor((x + w - 0.1) / TILE_SIZE);
+    const top = Math.floor(y / TILE_SIZE);
+    const bottom = Math.floor((y + h - 0.1) / TILE_SIZE);
+
+    for (let ty = top; ty <= bottom; ty++) {
+        for (let tx = left; tx <= right; tx++) {
+            if (ty >= 0 && ty < MAP_HEIGHT && tx >= 0 && tx < MAP_WIDTH) {
+                if (map[ty][tx] > 0) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function aabbCollision(r1, r2) {
+    return r1.x < r2.x + r2.width &&
+           r1.x + r1.width > r2.x &&
+           r1.y < r2.y + r2.height &&
+           r1.y + r1.height > r2.y;
+}
+
+function takeDamage() {
+    if (player.invincibleTimer > 0) return;
+    playSound('hit');
+    player.hp--;
+    updateHp();
+    player.invincibleTimer = 60;
+    player.vy = -8;
+    player.vx = -player.vx * 2;
+    
+    if (player.hp <= 0) gameOver(false);
+}
+
+/**
+ * ---------------------------------------------------------
+ * MAIN GAME LOOP
+ * ---------------------------------------------------------
+ */
+function update() {
+    if (gameState !== 'play') return;
+
+    if (keys.left) player.vx = -PLAYER_SPEED;
+    else if (keys.right) player.vx = PLAYER_SPEED;
+    else player.vx = 0;
+
+    player.x += player.vx;
+    if (checkMapCollision(player.x, player.y, player.width, player.height)) {
+        player.x -= player.vx;
+    }
+    if (player.x < 0) player.x = 0;
+
+    player.vy += GRAVITY;
+    player.y += player.vy;
+    player.onGround = false;
+
+    if (checkMapCollision(player.x, player.y, player.width, player.height)) {
+        if (player.vy > 0) {
+            player.onGround = true;
+            player.y = Math.floor((player.y + player.height) / TILE_SIZE) * TILE_SIZE - player.height;
+            player.vy = 0;
+        } else if (player.vy < 0) {
+            player.y = Math.floor(player.y / TILE_SIZE + 1) * TILE_SIZE;
+            player.vy = 0;
+        }
+    }
+
+    if (keys.jump && player.onGround) {
+        player.vy = JUMP_FORCE;
+        player.onGround = false;
+        playSound('jump');
+        keys.jump = false;
+    }
+
+    if (player.invincibleTimer > 0) player.invincibleTimer--;
+
+    cameraX = player.x - canvas.width / 3;
+    if (cameraX < 0) cameraX = 0;
+    if (cameraX > MAP_WIDTH * TILE_SIZE - canvas.width) cameraX = MAP_WIDTH * TILE_SIZE - canvas.width;
+
+    const time = Date.now() / 200;
+    let canInteractTeacher = null;
+
+    for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        if (!ent.active) continue;
+
+        if (ent.x < cameraX - 200 || ent.x > cameraX + canvas.width + 200) continue;
+
+        if (ent.type === 'slime') {
+            ent.vy += GRAVITY;
+            ent.x += ent.vx;
+            
+            if (checkMapCollision(ent.x, ent.y, ent.width, ent.height)) {
+                ent.x -= ent.vx;
+                ent.vx *= -1;
+            }
+            ent.y += ent.vy;
+            if (checkMapCollision(ent.x, ent.y, ent.width, ent.height)) {
+                if (ent.vy > 0) {
+                    ent.y = Math.floor((ent.y + ent.height) / TILE_SIZE) * TILE_SIZE - ent.height;
+                    ent.vy = 0;
+                }
+            }
+
+            if (aabbCollision(player, ent) && player.invincibleTimer === 0) {
+                if (player.vy > 0 && player.y + player.height < ent.y + ent.height * 0.5) {
+                    ent.active = false;
+                    player.vy = JUMP_FORCE * 0.7;
+                    playSound('kill');
+                    score += 10;
+                    document.getElementById('score-val').innerText = score;
+                } else {
+                    takeDamage();
+                }
+            }
+        } 
+        else if (ent.type === 'star') {
+            ent.y = ent.startY + Math.sin(time + ent.x) * 5;
+            if (aabbCollision(player, ent)) {
+                ent.active = false;
+                playSound('coin');
+                score += 10;
+                document.getElementById('score-val').innerText = score;
+            }
+        }
+        else if (ent.type === 'apple') {
+            ent.y = ent.startY + Math.sin(time + ent.x) * 8;
+            if (aabbCollision(player, ent)) {
+                ent.active = false;
+                triggerQuiz();
+            }
+        }
+        else if (ent.type === 'teacher') {
+            if (aabbCollision(player, ent)) {
+                canInteractTeacher = ent;
+            }
+        }
+    }
+
+    if (canInteractTeacher && keys.action && !keys.actionPressed) {
+        keys.actionPressed = true;
+        clearInputs();
+        gameState = 'dialog';
+        document.getElementById('dialog-text').innerText = canInteractTeacher.dialog;
+        document.getElementById('dialog-screen').style.display = 'flex';
+        
+        if (canInteractTeacher.isEnd) {
+            document.getElementById('dialog-next-btn').onclick = () => {
+                document.getElementById('dialog-screen').style.display = 'none';
+                gameOver(true);
+            };
+        } else {
+            document.getElementById('dialog-next-btn').onclick = () => {
+                document.getElementById('dialog-screen').style.display = 'none';
+                gameState = 'play';
+                clearInputs();
+            };
+        }
+    }
+    if (!keys.action) keys.actionPressed = false;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    clouds.forEach(cloud => {
+        let cx = (cloud.x - cameraX * cloud.speed) % (MAP_WIDTH * TILE_SIZE);
+        if (cx < -200) cloud.x += MAP_WIDTH * TILE_SIZE;
+        
+        ctx.beginPath();
+        ctx.arc(cx, cloud.y, cloud.size, 0, Math.PI * 2);
+        ctx.arc(cx + cloud.size * 0.8, cloud.y - cloud.size * 0.2, cloud.size * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx - cloud.size * 0.8, cloud.y + cloud.size * 0.1, cloud.size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.save();
+    ctx.translate(-cameraX, 0);
+
+    const startCol = Math.max(0, Math.floor(cameraX / TILE_SIZE));
+    const endCol = Math.min(MAP_WIDTH - 1, startCol + Math.ceil(canvas.width / TILE_SIZE) + 1);
+
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+        for (let x = startCol; x <= endCol; x++) {
+            const tile = map[y][x];
+            if (tile === 1) {
+                ctx.drawImage(Sprites.grass, x * TILE_SIZE, y * TILE_SIZE);
+            } else if (tile === 2) {
+                ctx.drawImage(Sprites.dirt, x * TILE_SIZE, y * TILE_SIZE);
+            }
+        }
+    }
+
+    entities.forEach(ent => {
+        if (!ent.active) return;
+        if (ent.x < cameraX - 100 || ent.x > cameraX + canvas.width + 100) return;
+        
+        let sprite;
+        switch(ent.type) {
+            case 'slime': sprite = Sprites.slime; break;
+            case 'star': sprite = Sprites.star; break;
+            case 'apple': sprite = Sprites.apple; break;
+            case 'teacher': sprite = Sprites.teacher; break;
+        }
+        
+        if (sprite) {
+            if (ent.type === 'slime' && ent.vx > 0) {
+                ctx.save();
+                ctx.scale(-1, 1);
+                ctx.drawImage(sprite, -ent.x - ent.width, ent.y, ent.width, ent.height);
+                ctx.restore();
+            } else {
+                ctx.drawImage(sprite, ent.x, ent.y, ent.width, ent.height);
+            }
+
+            if (ent.type === 'teacher' && (Math.floor(Date.now() / 500) % 2 === 0)) {
+                ctx.fillStyle = '#FFF';
+                ctx.font = '24px Arial';
+                ctx.fillText('💬', ent.x + 20, ent.y - 10);
+            }
+        }
+    });
+
+    if (player.invincibleTimer === 0 || Math.floor(player.invincibleTimer / 5) % 2 === 0) {
+        if (player.vx < 0 || keys.left) {
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.scale(-1, 1);
+            ctx.drawImage(Sprites.player, -player.width / 2, -player.height / 2, player.width, player.height);
+            ctx.restore();
+        } else {
+            ctx.drawImage(Sprites.player, player.x, player.y, player.width, player.height);
+        }
+    }
+
+    ctx.restore();
+}
+
+function gameLoop() {
+    update();
+    draw();
+    animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+function gameOver(isWin) {
+    gameState = 'over';
+    clearInputs();
+    const endScreen = document.getElementById('end-screen');
+    const title = document.getElementById('end-title');
+    const desc = document.getElementById('end-desc');
+    const box = document.getElementById('end-box');
+
+    endScreen.style.display = 'flex';
+    if (isWin) {
+        playSound('correct');
+        title.innerText = 'ยินดีด้วย! คุณชนะแล้ว 🎉';
+        title.style.color = '#4CAF50';
+        box.style.borderColor = '#4CAF50';
+        desc.innerHTML = `คุณเป็นยอดนักคณิตศาสตร์!<br>คะแนนของคุณคือ: <b>${score}</b><br>เหลือพลัง: ❤️ ${player.hp}`;
+    } else {
+        playSound('wrong');
+        title.innerText = 'เกมโอเวอร์ 😢';
+        title.style.color = '#F44336';
+        box.style.borderColor = '#F44336';
+        desc.innerHTML = `พยายามใหม่อีกครั้งนะ!<br>คะแนนที่ทำได้: <b>${score}</b>`;
+    }
+}
+
+/**
+ * ---------------------------------------------------------
+ * INPUT HANDLING
+ * ---------------------------------------------------------
+ */
+function clearInputs() {
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
+    keys.action = false;
+    
+    document.getElementById('btn-left').classList.remove('active');
+    document.getElementById('btn-right').classList.remove('active');
+    document.getElementById('btn-jump').classList.remove('active');
+    document.getElementById('btn-action').classList.remove('active');
+}
+
+window.addEventListener('keydown', e => {
+    initAudio();
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = true;
+    if (e.code === 'Enter' || e.code === 'KeyE') {
+        keys.action = true;
+        if (gameState === 'dialog') {
+            document.getElementById('dialog-next-btn').click();
+        }
+    }
+});
+
+window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = false;
+    if (e.code === 'Enter' || e.code === 'KeyE') keys.action = false;
+});
+
+function bindButton(id, keyProp) {
+    const btn = document.getElementById(id);
+    
+    const press = (e) => {
+        e.preventDefault();
+        initAudio();
+        keys[keyProp] = true;
+        btn.classList.add('active');
+        
+        if (keyProp === 'action' && gameState === 'dialog') {
+            document.getElementById('dialog-next-btn').click();
+        }
+    };
+    
+    const release = (e) => {
+        e.preventDefault();
+        keys[keyProp] = false;
+        btn.classList.remove('active');
+    };
+
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('touchstart', press, {passive: false});
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+    btn.addEventListener('touchend', release, {passive: false});
+    btn.addEventListener('touchcancel', release, {passive: false});
+}
+
+bindButton('btn-left', 'left');
+bindButton('btn-right', 'right');
+bindButton('btn-jump', 'jump');
+bindButton('btn-action', 'action');
+
+document.getElementById('start-btn').onclick = () => {
+    initAudio();
+    document.getElementById('start-screen').style.display = 'none';
+    generateMap();
+    gameState = 'play';
+    score = 0;
+    player.hp = 5;
+    player.x = 2 * TILE_SIZE;
+    player.y = 5 * TILE_SIZE;
+    updateHp();
+    document.getElementById('score-val').innerText = score;
+    gameLoop();
+};
+</script>
+</body>
+</html>
